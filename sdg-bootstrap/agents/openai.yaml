@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bootstrap SDG"
+  short_description: "Install the Codex-native SDG scaffold"
+  default_prompt: "Use $sdg-bootstrap to install SDG in this project."

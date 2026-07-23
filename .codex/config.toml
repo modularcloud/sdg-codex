@@ -1,0 +1,14 @@
+# SDG is designed for long, unattended runs in a sandboxed or disposable
+# environment. Tighten these settings before using the scaffold on a primary
+# machine or anywhere unrestricted commands are inappropriate.
+model = "gpt-5.6-sol"
+model_reasoning_effort = "max"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 8
+default_subagent_model = "gpt-5.6-sol"
+default_subagent_reasoning_effort = "xhigh"
+interrupt_message = true

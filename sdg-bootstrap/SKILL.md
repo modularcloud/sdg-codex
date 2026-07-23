@@ -1,58 +1,99 @@
 ---
 name: sdg-bootstrap
-description: Bootstrap a project for Spec-Driven Generation (SDG) by installing the sdg-claude scaffold from GitHub. Use this whenever the user wants to set up, initialize, install, or scaffold SDG — or mentions "spec-driven generation", "sdg-claude", or "the SDG process" — in a new or existing project, including when they share this skill or the modularcloud/sdg-claude repo and say "set this up", "start a project with this", or "make this project spec-driven". After bootstrapping, the project is governed end to end by the SDG process.
+description: Bootstrap or install the modularcloud/sdg-codex Spec-Driven Generation scaffold into a new or existing software project. Use when the user asks to set up, initialize, install, or scaffold SDG; mentions sdg-codex, sdg-claude in a Codex context, or Spec-Driven Generation; or asks to make a repository run the full SDG process in Codex or ChatGPT coding mode.
 ---
 
 # SDG Bootstrap
 
-Spec-Driven Generation builds software from a master specification: AI generates and iteratively refines the spec, test spec, certifications, test harness, and product, while the human (Developer) only answers clarifying questions. Bootstrapping installs the scaffold that makes every Claude Code session in this project run that process automatically — after this, there is no other way of working in the project, and no command to remember: the Developer just chats.
+Install the Codex-native SDG scaffold so future tasks automatically run the specification, test-specification, certification, harness, and product workflow. After installation, root `AGENTS.md` governs project work through SDG.
 
-## 1. Confirm the target
+## 1. Inspect the target and runtime safety
 
-The current working directory must be the intended project root. A new or empty directory is the ideal case; an existing project works too, with one hard rule: if `CLAUDE.md`, `.claude/`, or `specs/` already exist here, stop and get the user's explicit confirmation before overwriting anything — SDG replaces these wholesale, and clobbering someone's existing setup silently is unrecoverable.
+Treat the current working directory as the target project root. Inspect:
 
-## 2. Install the scaffold
+- `AGENTS.md`
+- `.codex/`
+- `.sdg/`
+- `specs/`
+- Git status, current branch, and remotes
 
-Fetch the template and copy in everything except the files that belong only to the template repository:
+Record whether any scaffold root exists, but do not claim an exact collision set until the source snapshot has been fetched and inventoried. SDG is intentionally all-or-nothing; do not silently merge existing Codex instructions/configuration or specifications. Never overwrite `.gitignore`; the template's ignore file is repository-only.
+
+Surface these defaults **before** copying:
+
+- GPT-5.6 Sol only: Orchestrator/Liaison Max; Reviewer Ultra; Driver, Ralph Engineer, Engineer workers, and Specialist Extra High; phase-owning Ultra Engineer Ultra. No economy profile or Pro mode.
+- `engineering: ralph` by default. `ultra` uses one Ultra Engineer until the phase is done, without Ralph or FIX_PLAN.md. Neither needs a Codex goal.
+- `liaison-mode: cto`; optional `pm`. `observer: none`; optional fail-open `tracker`.
+- `.codex/config.toml` uses `approval_policy = "never"` and `sandbox_mode = "danger-full-access"`. On a primary machine or unsuitable environment, require the user to choose safer values before installation.
+- If Ultra is unavailable, require an explicit choice to set Reviewer to Max and use Ralph. Do not silently downgrade.
+
+## 2. Fetch and pin one source snapshot
+
+Create a temporary directory with `mktemp -d`; use the absolute path it returns, not a fixed child such as `.sdg-tmp`. Clone `https://github.com/modularcloud/sdg-codex.git` into that directory at depth 1 and record the exact source commit with `git rev-parse HEAD` before copying.
+
+Stop immediately if the clone, commit resolution, or source inventory check fails. Do not copy a partial source. If retrying within the same installation, fetch the recorded commit rather than silently changing snapshots. Before deleting the temporary directory, verify its resolved path is inside the system temporary root and contains the expected clone; never clean an unresolved variable or broad path.
+
+## 3. Validate the source and obtain replacement approval
+
+Before touching the target, confirm the source snapshot contains exactly the required scaffold families:
+
+- `AGENTS.md` and `.sdg/ENGINEERING.md`
+- `specs/PROCESS.md`, `specs/CODEX-PROCESS.md`, `specs/PHILOSOPHY.md`, `specs/GOALS.md`, `specs/tmp/`, and `specs/patches/`
+- `.codex/config.toml`, `.codex/sdg-config.md`, all six history-free custom-agent TOMLs, the full-history Liaison charter, mode variants, and reviewer/driver/engineer/specialist mission directories
+
+Build and retain an exact, NUL-safe manifest of every source file that would be installed after excluding `.git`, `.gitignore`, README, LICENSE, and `sdg-bootstrap`. Compare that manifest with the target and show:
+
+- every existing file that would be overwritten;
+- every existing file under `AGENTS.md`, `.codex/`, `.sdg/`, or `specs/` that is not in the source manifest and would be removed by whole-root replacement;
+- any pre-existing uncommitted changes at those paths.
+
+Obtain explicit approval for that exact replacement set. If replacement is declined, stop and offer installation in a new repository, branch/worktree, or user-chosen backup location. Do not merge or retain stale files within a scaffold root.
+
+## 4. Back up and replace transactionally
+
+Create a second verified temporary directory for rollback. Move any existing `AGENTS.md`, `.codex/`, `.sdg/`, and `specs/` into it while preserving their relative paths. Record the backup path and do not delete it during installation. If any later copy or validation step fails, remove only the newly installed scaffold roots, restore the backup immediately, report the failure, and retain the source clone for diagnosis.
+
+Only after that check passes, copy from the pinned clone with a scoped operation equivalent to:
 
 ```sh
-npx degit modularcloud/sdg-claude .sdg-tmp   # or: git clone --depth 1 https://github.com/modularcloud/sdg-claude .sdg-tmp && rm -rf .sdg-tmp/.git
-rsync -a --exclude README.md --exclude LICENSE --exclude sdg-bootstrap .sdg-tmp/ ./
-rm -rf .sdg-tmp
+rsync -a \
+  --exclude .git \
+  --exclude .gitignore \
+  --exclude README.md \
+  --exclude LICENSE \
+  --exclude sdg-bootstrap \
+  <validated-clone>/ ./
 ```
 
-The exclusions matter: `README.md` and `LICENSE` describe and license the *template* (copying LICENSE in would MIT-license the user's product without them deciding that), and `sdg-bootstrap/` is this skill — a bootstrap skill inside an already-bootstrapped project invites accidental re-scaffolding.
+Run fetch, inventory, approval, backup, copy, and validation as separate fail-fast steps. Preserve the target's `.gitignore`, README, and license. Do not clean the source clone until the target copy and validation succeed. On success, tell the user where the rollback backup is and ask before removing it; if the target had no prior scaffold roots, no rollback backup is needed.
 
-## 3. Verify the inventory
+## 5. Validate the installed scaffold
 
-Confirm all of this landed — the process's Phase 0 audit refuses to run on a partial scaffold:
+Confirm these exact agent files exist:
 
-- `CLAUDE.md`
-- `specs/PROCESS.md`, `specs/CLAUDE-PROCESS.md`, `specs/PHILOSOPHY.md`, `specs/GOALS.md`, `specs/tmp/`, `specs/patches/`
-- `.claude/settings.json`
-- `.claude/agents/` — `sdg-reviewer.md`, `sdg-driver.md`, `sdg-engineer.md`, `sdg-specialist.md`
-- `.claude/prompts/` — `sdg-liaison.md`, the `modes/` variant library, plus the `reviewer/`, `driver/`, `engineer/`, `specialist/` mission directories
-- `.claude/sdg-config.md` and `.claude/workflows/sdg-build.js`
+- `.codex/agents/sdg-reviewer.toml`
+- `.codex/agents/sdg-driver.toml`
+- `.codex/agents/sdg-engineer.toml`
+- `.codex/agents/sdg-engineer-ultra.toml`
+- `.codex/agents/sdg-engineer-worker.toml`
+- `.codex/agents/sdg-specialist.toml`
 
-Anything missing → re-fetch rather than hand-writing it.
+Parse `.codex/config.toml` and every agent TOML. Each agent requires non-empty `name`, `description`, and `developer_instructions`, model `gpt-5.6-sol`, and the documented effort. Confirm that Liaison has no custom-agent TOML and that its charter requires a default-agent `fork_turns: all` spawn, no agent-type override, inherited Max, and relevant-history/input checks. Confirm every concrete `.codex/` and `.sdg/` path referenced by the installed instructions exists. Search for forbidden legacy runtime references: `.claude/`, `CLAUDE-PROCESS.md`, Claude model names, `sdg-build.js`, and the removed dynamic-workflows binding. Confirm PROCESS.md matches the pinned source exactly.
 
-## 4. Wire up git and GitHub
+When available and after the project is trusted, run Codex's strict configuration diagnostics. Treat unrelated machine-health warnings separately from scaffold validation.
 
-The process requires a GitHub repository with push access and Actions enabled (agents branch, open PRs, and read CI status throughout).
+## 6. Wire Git and GitHub deliberately
 
-- `git init -b main` if this isn't a repository yet; commit the scaffold as `sdg: bootstrap scaffold`.
-- Verify GitHub access — `gh auth status` where the CLI exists; on Claude Code web, the built-in GitHub integration substitutes for `gh` throughout the process. If there is no GitHub remote, ask the user for a repo name and visibility, then create and push it (e.g., `gh repo create <name> --source . --push` plus `--private`/`--public` per their answer).
-- Actions is on by default for new repos; the process itself creates the CI workflows later (Phase 8), so nothing to configure now.
+SDG requires GitHub push access and Actions.
 
-## 5. Check the fit
+- Initialize `main` only if the target is not already a repository.
+- Re-check `git status -sb` and the current branch after installation.
+- Build an explicit NUL-safe staging manifest containing the copied source files plus tracked files removed from the explicitly approved replacement roots. Inspect it, then stage only those exact paths (for example with `git add --pathspec-from-file=<manifest> --pathspec-file-nul`). Never stage whole directories or use broad staging in a dirty existing project.
+- Commit the scaffold as `sdg: bootstrap scaffold` only after validation.
+- Verify GitHub authentication through `gh auth status` or the GitHub connector/app.
+- Creating a remote repository or pushing is an external write. Do it only when the user's request authorizes it; otherwise ask for repository name, visibility, and permission to push.
+- Do not add CI speculatively. Phase 8 creates workflows from the eventual TEST-SPEC.md.
 
-Two defaults are opinionated; surface them rather than silently proceeding if they don't fit:
+## 7. Hand off
 
-- **Model.** The scaffold pins Claude Fable at max/high effort (`.claude/settings.json` and each agent's frontmatter). If this account lacks Fable access, downgrade `model:`/`effort:` there before starting — otherwise every agent spawn fails.
-- **Permissions.** `settings.json` sets `bypassPermissions`, because the process runs long and unattended and a stalled permission prompt is its worst failure mode. That assumes a sandboxed or disposable environment (Claude Code web/cloud, a container, a VM). If this is someone's primary machine, tell them and let them decide before continuing.
-- **Configuration.** The scaffold ships with `liaison-mode: cto`, `engineering: ralph`, and `observer: none` in `.claude/sdg-config.md`. Offer the alternatives — `pm` (Developer keeps the major technical decisions), `workflow` (a dynamic-workflows-native build for the engineering phases; requires the Workflow tool in the environment that will run the process), and `observer: tracker` (progress telemetry to a dashboard endpoint via `SDG_OBSERVER_URL`) — and update the config if the user wants them; otherwise leave the defaults.
-- **Web.** If the project will run on Claude Code web, tell the user to add `CLAUDE_CODE_FORK_SUBAGENT=1` to the repository's environment configuration on claude.ai/code. The scaffold's `settings.json` also sets it, but the platform-level variable is the reliable channel — without forked subagents, Liaison cannot inherit the conversation and the process halts at Phase 1 by design.
-
-## 6. Hand off to the process
-
-If this session started before the scaffold existed, the new `CLAUDE.md` was never auto-loaded — so read it now and do what it says: adopt the Orchestrator role, read the two process documents, and run Phase 0. Then ask the Developer what they want to build (the seed). From this point the SDG process owns all work in the repository — no ad-hoc edits, no freelance analysis, ever.
+Project-scoped instructions and custom agents load after the project is trusted and a new task starts. If installation occurred inside an existing task, do not pretend root `AGENTS.md` was auto-loaded: read it plus both process documents explicitly, adopt the Orchestrator contract, run Phase 0, and route the seed. Recommend a fresh task from the project root for the cleanest activation.
